@@ -1,7 +1,7 @@
 {
  "id": "./",
- "name": "Codes",
- "short_name": "Codes",
+ "name": "QR-Wallet",
+ "short_name": "QR-Wallet",
  "description": "Offline wallet for QR codes and barcodes",
  "start_url": "./",
  "scope": "./",

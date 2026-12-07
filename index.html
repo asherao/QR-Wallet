@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>Codes</title>
+<title>QR-Wallet</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -39,6 +39,10 @@ label{display:block;color:var(--m);font-size:13px;margin:14px 0 6px}
 .panel{background:#fff;border-radius:10px;padding:18px;display:flex;justify-content:center;align-items:center;margin:12px 0}
 .panel img{max-width:100%;max-height:60vh;image-rendering:pixelated}
 #view .panel{flex:1}
+#view.bright{background:#fff}
+#view.bright h2{color:#111}
+#view.bright p{color:#444}
+#view.bright button.g{color:#111}
 #view h2{margin:8px 0 0;font-size:22px;font-weight:500;text-align:center}
 #view p{color:var(--m);text-align:center;margin:4px 0}
 video{width:100%;border-radius:10px;background:#000;flex:1;min-height:0;object-fit:cover}
@@ -47,7 +51,7 @@ video{width:100%;border-radius:10px;background:#000;flex:1;min-height:0;object-f
 </head>
 <body>
 <header>
-  <h1>Codes <button class="g" id="menu">⋯</button></h1>
+  <h1>QR-Wallet <button class="g" id="menu">⋯</button></h1>
   <div class="row"><input id="q" type="search" placeholder="Search"><select id="sort" style="width:auto"><option value="name">A–Z</option><option value="new">Newest</option></select></div>
   <div class="chips" id="chips"></div>
 </header>
@@ -56,7 +60,7 @@ video{width:100%;border-radius:10px;background:#000;flex:1;min-height:0;object-f
 
 <!-- Display -->
 <div class="ov" id="view">
-  <div class="row"><button class="g" id="vclose">← Back</button><span style="flex:1"></span><button class="g" id="vstar">☆</button><button class="g" id="vedit">Edit</button></div>
+  <div class="row"><button class="g" id="vclose">← Back</button><span style="flex:1"></span><button class="g" id="vstar">☆</button><button class="g" id="vbright">Full bright</button><button class="g" id="vedit">Edit</button></div>
   <div class="panel"><img id="vimg" alt=""></div>
   <h2 id="vname"></h2><p id="vsub"></p>
 </div>
@@ -91,6 +95,7 @@ video{width:100%;border-radius:10px;background:#000;flex:1;min-height:0;object-f
   <button id="mexp" style="margin-top:16px">Export backup</button>
   <button id="mimp" style="margin-top:12px">Import backup</button>
   <p class="empty" id="mcount"></p>
+  <p class="empty">QR-Wallet v1.0</p>
 </div>
 
 <input type="file" id="fileimg" accept="image/*" hidden>
@@ -214,7 +219,8 @@ async function open(i){
   $('vstar').textContent=i.fav?'★':'☆';show('view',true);
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}
 }
-$('vclose').onclick=()=>{show('view',false);try{wake&&wake.release()}catch(e){};render()};
+$('vclose').onclick=()=>{show('view',false);$('view').classList.remove('bright');$('vbright').textContent='Full bright';try{wake&&wake.release()}catch(e){};render()};
+$('vbright').onclick=()=>{const b=$('view').classList.toggle('bright');$('vbright').textContent=b?'Dim':'Full bright'};
 $('vstar').onclick=()=>{cur.fav=!cur.fav;save();$('vstar').textContent=cur.fav?'★':'☆'};
 $('vedit').onclick=()=>edit(cur);
 
@@ -280,7 +286,7 @@ $('mclose').onclick=()=>show('mnu',false);
 $('mexp').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));
-  a.download='codes-backup.json';a.click();
+  a.download='qr-wallet-backup.json';a.click();
 };
 $('mimp').onclick=()=>$('filebak').click();
 $('filebak').onchange=async e=>{
