@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Codes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#111;--s:#1b1b1b;--l:#2a2a2a;--t:#e8e8e8;--m:#8a8a8a;--a:#9cc2ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--t);font:16px system-ui,sans-serif;color-scheme:dark}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px 8px;z-index:2}
+h1{font-size:20px;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+input,select,button,textarea{font:inherit;color:var(--t);background:var(--s);border:1px solid var(--l);border-radius:8px;padding:10px 12px}
+input,select,textarea{width:100%}
+button{cursor:pointer}
+button.p{background:var(--a);color:#111;border-color:var(--a);font-weight:600}
+button.g{background:none;border:none;color:var(--m);padding:8px}
+.row{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chip{white-space:nowrap;padding:6px 12px;border-radius:16px;font-size:14px}
+.chip.on{background:var(--a);color:#111;border-color:var(--a)}
+#list{padding:0 16px 96px}
+.item{display:flex;align-items:center;padding:14px 0;border-bottom:1px solid var(--l)}
+.item .n{flex:1;min-width:0}
+.item b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{color:var(--m)}
+.star{font-size:22px;padding:4px 8px;color:var(--m);background:none;border:none}
+.star.on{color:var(--a)}
+.empty{color:var(--m);text-align:center;margin-top:60px;line-height:1.6}
+#add{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;font-size:28px;padding:0}
+.ov{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow:auto;z-index:5}
+.ov.show{display:flex}
+label{display:block;color:var(--m);font-size:13px;margin:14px 0 6px}
+.panel{background:#fff;border-radius:10px;padding:18px;display:flex;justify-content:center;align-items:center;margin:12px 0}
+.panel img{max-width:100%;max-height:60vh;image-rendering:pixelated}
+#view .panel{flex:1}
+#view h2{margin:8px 0 0;font-size:22px;font-weight:500;text-align:center}
+#view p{color:var(--m);text-align:center;margin:4px 0}
+video{width:100%;border-radius:10px;background:#000;flex:1;min-height:0;object-fit:cover}
+.err{color:#e88;font-size:14px;min-height:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Codes <button class="g" id="menu">⋯</button></h1>
+  <div class="row"><input id="q" type="search" placeholder="Search"><select id="sort" style="width:auto"><option value="name">A–Z</option><option value="new">Newest</option></select></div>
+  <div class="chips" id="chips"></div>
+</header>
+<div id="list"></div>
+<button class="p" id="add" aria-label="Add">+</button>
+
+<!-- Display -->
+<div class="ov" id="view">
+  <div class="row"><button class="g" id="vclose">← Back</button><span style="flex:1"></span><button class="g" id="vstar">☆</button><button class="g" id="vedit">Edit</button></div>
+  <div class="panel"><img id="vimg" alt=""></div>
+  <h2 id="vname"></h2><p id="vsub"></p>
+</div>
+
+<!-- Add / edit -->
+<div class="ov" id="form">
+  <div class="row"><button class="g" id="fclose">Cancel</button><span style="flex:1"></span><button class="p" id="fsave">Save</button></div>
+  <div class="row" style="margin-top:14px"><button id="fscan" style="flex:1">Scan</button><button id="fimg" style="flex:1">From image</button></div>
+  <div class="err" id="ferr"></div>
+  <label>Name</label><input id="fname" autocomplete="off">
+  <label>Category</label><input id="fcat" list="cats" autocomplete="off"><datalist id="cats"></datalist>
+  <label>Type</label>
+  <select id="ftype">
+    <option value="qrcode">QR code</option><option value="code128">Code 128</option><option value="code39">Code 39</option>
+    <option value="ean13">EAN-13</option><option value="ean8">EAN-8</option><option value="upca">UPC-A</option>
+    <option value="img">Image (Aztec, Data Matrix, PDF417, other)</option>
+  </select>
+  <label>Value</label><textarea id="fval" rows="3"></textarea>
+  <div class="panel" id="fprev" style="display:none"><img id="fpimg" alt=""></div>
+  <button id="fdel" class="g" style="color:#e88;display:none;margin-top:16px">Delete</button>
+</div>
+
+<!-- Scanner -->
+<div class="ov" id="scan">
+  <button class="g" id="sclose" style="align-self:flex-start">← Cancel</button>
+  <video id="vid" playsinline muted></video>
+</div>
+
+<!-- Menu -->
+<div class="ov" id="mnu">
+  <button class="g" id="mclose" style="align-self:flex-start">← Back</button>
+  <button id="mexp" style="margin-top:16px">Export backup</button>
+  <button id="mimp" style="margin-top:12px">Import backup</button>
+  <p class="empty" id="mcount"></p>
+</div>
+
+<input type="file" id="fileimg" accept="image/*" hidden>
+<input type="file" id="filebak" accept=".json,application/json" hidden>
+
+<script>
+const T=[[26,10,1],[44,16,1],[70,26,1],[100,18,2],[134,24,2],[172,16,4],[196,18,4],[242,22,4],[292,22,5],[346,26,5]],
+AP=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+const MK=[(r,c)=>(r+c)%2==0,r=>r%2==0,(r,c)=>c%3==0,(r,c)=>(r+c)%3==0,(r,c)=>((r>>1)+Math.floor(c/3))%2==0,(r,c)=>(r*c)%2+(r*c)%3==0,(r,c)=>((r*c)%2+(r*c)%3)%2==0,(r,c)=>((r*c)%3+(r+c)%2)%2==0];
+const GE=[],GL=[];(()=>{let x=1;for(let i=0;i<256;i++){GE[i]=x;GL[x]=i;x<<=1;if(x>255)x^=285}})();
+const gm=(a,c)=>a&&c?GE[(GL[a]+GL[c])%255]:0;
+function rs(d,n){let g=[1];for(let i=0;i<n;i++){const h=Array(g.length+1).fill(0);g.forEach((c,j)=>{h[j]^=c;h[j+1]^=gm(c,GE[i])});g=h}
+ const r=Array(n).fill(0);d.forEach(c=>{const f=c^r.shift();r.push(0);g.slice(1).forEach((q,j)=>r[j]^=gm(q,f))});return r}
+function bch(d,g,s){let r=d<<s;const gl=32-Math.clz32(g);while(32-Math.clz32(r)>=gl)r^=g<<(32-Math.clz32(r)-gl);return d<<s|r}
+function qr(text){
+ const b=[...new TextEncoder().encode(text)];let v=0;
+ const D=()=>T[v][0]-T[v][1]*T[v][2];
+ while(v<10&&4+(v<9?8:16)+8*b.length>8*D())v++;
+ if(v>9)throw Error('Too long for QR (max about 210 characters)');
+ const bits=[],put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push((x>>i)&1)};
+ put(4,4);put(b.length,v<9?8:16);b.forEach(x=>put(x,8));
+ put(0,Math.min(4,D()*8-bits.length));while(bits.length%8)bits.push(0);
+ for(let p=0;bits.length<D()*8;p^=1)put(p?17:236,8);
+ const cw=[];for(let i=0;i<bits.length;i+=8)cw.push(parseInt(bits.slice(i,i+8).join(''),2));
+ const nb=T[v][2],ec=T[v][1],base=Math.floor(D()/nb),ex=D()%nb,bl=[],es=[];let p=0;
+ for(let i=0;i<nb;i++){const d=cw.slice(p,p+base+(i>=nb-ex?1:0));p+=d.length;bl.push(d);es.push(rs(d,ec))}
+ const out=[];for(let i=0;i<=base;i++)bl.forEach(d=>i<d.length&&out.push(d[i]));
+ for(let i=0;i<ec;i++)es.forEach(e=>out.push(e[i]));
+ const n=21+4*v;
+ const make=k=>{
+  const m=[],f=[];for(let i=0;i<n;i++){m.push(Array(n).fill(0));f.push(Array(n).fill(0))}
+  const set=(r,c,x)=>{if(r>=0&&c>=0&&r<n&&c<n){m[r][c]=x;f[r][c]=1}};
+  const fd=(r,c)=>{for(let i=-1;i<8;i++)for(let j=-1;j<8;j++)set(r+i,c+j,i>=0&&i<7&&j>=0&&j<7&&(i%6==0||j%6==0||(i>1&&i<5&&j>1&&j<5))?1:0)};
+  fd(0,0);fd(0,n-7);fd(n-7,0);
+  for(let i=8;i<n-8;i++){set(6,i,i%2^1);set(i,6,i%2^1)}
+  const a=AP[v],e=a.length-1;
+  a.forEach((r,i)=>a.forEach((c,j)=>{if((i==0&&j==0)||(i==0&&j==e)||(i==e&&j==0))return;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)set(r+y,c+x,Math.max(Math.abs(x),Math.abs(y))!=1?1:0)}));
+  const fb=bch(k,0x537,10)^0x5412;
+  for(let i=0;i<15;i++){const x=(fb>>i)&1;set(i<6?i:i<8?i+1:n-15+i,8,x);set(8,i<8?n-i-1:i<9?15-i:14-i,x)}
+  set(n-8,8,1);
+  if(v>5){const vb=bch(v+1,0x1F25,12);for(let i=0;i<18;i++){const x=(vb>>i)&1;set(Math.floor(i/3),i%3+n-11,x);set(i%3+n-11,Math.floor(i/3),x)}}
+  let inc=-1,row=n-1,bi=0;
+  for(let col=n-1;col>0;col-=2){if(col==6)col--;
+   for(;;){for(let c=0;c<2;c++){const cc=col-c;if(!f[row][cc]){let d=bi<out.length*8&&((out[bi>>3]>>(7-(bi&7)))&1)==1;bi++;if(MK[k](row,cc))d=!d;m[row][cc]=d?1:0}}
+    row+=inc;if(row<0||row>=n){row-=inc;inc=-inc;break}}}
+  return m};
+ const pen=m=>{let q=0;for(let t=0;t<2;t++)for(let i=0;i<n;i++){let run=1;for(let j=1;j<n;j++){const a=t?m[j][i]:m[i][j],c=t?m[j-1][i]:m[i][j-1];if(a==c){run++;if(run==5)q+=3;else if(run>5)q++}else run=1}}return q};
+ let best,bp=1e9;for(let k=0;k<8;k++){const m=make(k),q=pen(m);if(q<bp){bp=q;best=m}}
+ return best}
+const P128="212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112".split(' ');
+const C39={};(()=>{const p="000110100 100100001 001100001 101100000 000110001 100110000 001110000 000100101 100100100 001100100 100001001 001001001 101001000 000011001 100011000 001011000 000001101 100001100 001001100 000011100 100000011 001000011 101000010 000010011 100010010 001010010 000000111 100000110 001000110 000010110 110000001 011000001 111000000 010010001 110010000 011010000 010000101 110000100 011000100 010101000 010100010 010001010 000101010 010010100".split(' ');[..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%*"].forEach((c,i)=>C39[c]=p[i])})();
+const EL="0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011".split(' '),ER=EL.map(s=>[...s].map(b=>1-b).join('')),EG=ER.map(s=>[...s].reverse().join('')),
+EP="LLLLLL LLGLGG LLGGLG LLGGGL LGLLGG LGGLLG LGGGLL LGLGLG LGLGGL LGGLGL".split(' ');
+const wid=s=>[...s].map((d,i)=>(i%2?'0':'1').repeat(+d)).join('');
+const cd=s=>{let t=0;[...s].reverse().forEach((c,i)=>t+=c*(i%2?1:3));return String((10-t%10)%10)};
+function bars(t,v){
+ if(t==='code128'){const C=/^\d+$/.test(v)&&v.length%2==0,k=[C?105:104];
+  if(C)for(let i=0;i<v.length;i+=2)k.push(+v.substr(i,2));
+  else for(const ch of v){const n=ch.charCodeAt(0)-32;if(n<0||n>94)throw Error('Unsupported character for Code 128');k.push(n)}
+  let s=k[0];for(let i=1;i<k.length;i++)s+=i*k[i];k.push(s%103,106);
+  return [k.map(c=>wid(P128[c])).join(''),v]}
+ if(t==='code39'){const s='*'+v.toUpperCase()+'*';
+  return [[...s].map(ch=>{const p=C39[ch];if(!p||(ch=='*'&&s.indexOf('*',1)<s.length-1))throw Error('Unsupported character for Code 39');return [...p].map((b,i)=>(i%2?'0':'1').repeat(b==1?3:1)).join('')}).join('0'),v.toUpperCase()]}
+ let d=v.replace(/\s/g,'');if(!/^\d+$/.test(d))throw Error('Digits only');
+ const n={ean13:13,ean8:8,upca:12}[t];
+ if(d.length==n-1)d+=cd(d);else if(d.length!=n)throw Error('Needs '+n+' digits (or '+(n-1)+' plus no check digit)');
+ if(cd(d.slice(0,-1))!=d[n-1])throw Error('Check digit should be '+cd(d.slice(0,-1)));
+ const lab=d;if(t=='upca')d='0'+d;let o='101';
+ if(d.length==13){const pr=EP[d[0]];for(let i=1;i<7;i++)o+=(pr[i-1]=='L'?EL:EG)[d[i]];o+='01010';for(let i=7;i<13;i++)o+=ER[d[i]]}
+ else{for(let i=0;i<4;i++)o+=EL[d[i]];o+='01010';for(let i=4;i<8;i++)o+=ER[d[i]]}
+ return [o+'101',lab]}
+
+const $=id=>document.getElementById(id);
+const FMT={qr_code:'qrcode',code_128:'code128',code_39:'code39',ean_13:'ean13',ean_8:'ean8',upc_a:'upca'};
+const NAMES={};[...$('ftype').options].forEach(o=>NAMES[o.value]=o.text);
+let cap=null,items=[],cat='All',cur=null,stream=null,wake=null;
+try{items=JSON.parse(localStorage.getItem('codes')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('codes',JSON.stringify(items))}catch(e){alert('Storage full or unavailable')}};
+const show=(id,on)=>$(id).classList.toggle('show',on);
+
+function render(){
+  const cats=[...new Set(items.map(i=>i.cat).filter(Boolean))].sort();
+  if(cat!=='All'&&cat!=='★'&&!cats.includes(cat))cat='All';
+  $('chips').innerHTML='';
+  ['All','★',...cats].forEach(c=>{const b=document.createElement('button');b.className='chip'+(c===cat?' on':'');b.textContent=c;b.onclick=()=>{cat=c;render()};$('chips').append(b)});
+  $('cats').innerHTML=cats.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">`).join('');
+  const q=$('q').value.toLowerCase();
+  let r=items.filter(i=>(cat==='All'||(cat==='★'?i.fav:i.cat===cat))&&(i.name+' '+i.cat+' '+i.value).toLowerCase().includes(q));
+  r.sort((a,b)=>($('sort').value==='new'?b.id-a.id:a.name.localeCompare(b.name)));
+  r.sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+  const L=$('list');L.innerHTML='';
+  if(!r.length){L.innerHTML='<div class="empty">'+(items.length?'No matches.':'No codes yet.<br>Tap + to add one.')+'</div>';return}
+  r.forEach(i=>{
+    const d=document.createElement('div');d.className='item';
+    const n=document.createElement('div');n.className='n';
+    const b=document.createElement('b');b.textContent=i.name;
+    const s=document.createElement('small');s.textContent=[i.cat,NAMES[i.type]].filter(Boolean).join(' · ');
+    n.append(b,s);n.onclick=()=>open(i);
+    const st=document.createElement('button');st.className='star'+(i.fav?' on':'');st.textContent=i.fav?'★':'☆';
+    st.onclick=()=>{i.fav=!i.fav;save();render()};
+    d.append(n,st);L.append(d);
+  });
+}
+
+function draw(type,text){
+  if(type==='img'){if(!cap)throw Error('Scan or import this code to save it as an image');return cap}
+  const c=document.createElement('canvas'),x=c.getContext('2d');
+  const fill=(w,h)=>{c.width=w;c.height=h;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#000'};
+  if(type==='qrcode'){const m=qr(text),s=8,q=4,N=(m.length+2*q)*s;fill(N,N);
+    m.forEach((r,i)=>r.forEach((v,j)=>v&&x.fillRect((j+q)*s,(i+q)*s,s,s)));return c.toDataURL('image/png')}
+  const [w,lab]=bars(type,text),s=4,q=12,W=Math.max((w.length+2*q)*s,320);fill(W,170);
+  const o=(W-w.length*s)/2;[...w].forEach((v,i)=>v=='1'&&x.fillRect(o+i*s,12,s,110));
+  x.font='bold 24px monospace';x.textAlign='center';x.fillText(lab.slice(0,28),W/2,152);
+  return c.toDataURL('image/png')
+}
+function snap(s,r){try{const b=r.boundingBox,p=Math.max(b.width,b.height)*.12,x=Math.max(0,b.x-p),y=Math.max(0,b.y-p),w=b.width+2*p,h=b.height+2*p,c=document.createElement('canvas'),g=c.getContext('2d');c.width=w+24;c.height=h+24;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(s,x,y,w,h,12,12,w,h);return c.toDataURL('image/png')}catch(e){return null}}
+
+async function open(i){
+  cur=i;$('vimg').src=i.img;$('vname').textContent=i.name;
+  $('vsub').textContent=[i.cat,NAMES[i.type]].filter(Boolean).join(' · ');
+  $('vstar').textContent=i.fav?'★':'☆';show('view',true);
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+}
+$('vclose').onclick=()=>{show('view',false);try{wake&&wake.release()}catch(e){};render()};
+$('vstar').onclick=()=>{cur.fav=!cur.fav;save();$('vstar').textContent=cur.fav?'★':'☆'};
+$('vedit').onclick=()=>edit(cur);
+
+function edit(i){
+  cur=i;$('fname').value=i?i.name:'';$('fcat').value=i?i.cat:(cat!=='All'&&cat!=='★'?cat:'');
+  $('ftype').value=i?i.type:'qrcode';$('fval').value=i?i.value:'';
+  $('fdel').style.display=i?'block':'none';cap=i&&i.type==='img'?i.img:null;$('ferr').textContent='';preview();show('form',true);
+}
+function preview(){
+  const v=$('fval').value.trim(),p=$('fprev');
+  if(!v){p.style.display='none';return false}
+  try{$('fpimg').src=draw($('ftype').value,v);p.style.display='flex';$('ferr').textContent='';return true}
+  catch(e){p.style.display='none';$('ferr').textContent=String(e.message||e).split('\n').pop().slice(0,120);return false}
+}
+['fval','ftype'].forEach(id=>$(id).addEventListener('input',preview));
+$('add').onclick=()=>edit(null);
+$('fclose').onclick=()=>show('form',false);
+$('fsave').onclick=()=>{
+  const v=$('fval').value.trim();
+  if(!v){$('ferr').textContent='Enter or scan a value.';return}
+  if(!preview())return;
+  const o=cur&&items.includes(cur)?cur:{id:Date.now(),fav:false};
+  Object.assign(o,{name:$('fname').value.trim()||'Untitled',cat:$('fcat').value.trim(),type:$('ftype').value,value:v,img:$('fpimg').src});
+  if(!items.includes(o))items.push(o);
+  save();show('form',false);show('view',false);render();
+};
+$('fdel').onclick=()=>{if(confirm('Delete this code?')){items=items.filter(x=>x!==cur);save();show('form',false);show('view',false);render()}};
+
+function got(res,cp){
+  if(!res)return;
+  $('fval').value=res.rawValue;let t=FMT[res.format];
+  if(t)try{draw(t,res.rawValue)}catch(e){t=0}
+  if(t)$('ftype').value=t;else{$('ftype').value='img';cap=cp}
+  preview();
+}
+const detector=()=>{if(!('BarcodeDetector' in window))throw Error('Scanning not supported in this browser. Use Chrome and type the value instead.');return new BarcodeDetector()};
+
+$('fimg').onclick=()=>$('fileimg').click();
+$('fileimg').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const bm=await createImageBitmap(f);const r=await detector().detect(bm);
+    if(r.length){got(r[0],snap(bm,r[0]));$('ferr').textContent=''}else $('ferr').textContent='No code found in that image.'}
+  catch(err){$('ferr').textContent=err.message}
+};
+
+let scanning=false;
+$('fscan').onclick=async()=>{
+  try{
+    const d=detector();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    $('vid').srcObject=stream;await $('vid').play();show('scan',true);scanning=true;
+    while(scanning){
+      try{const r=await d.detect($('vid'));if(r.length){const cp=snap($('vid'),r[0]);stopScan();got(r[0],cp);break}}catch(e){}
+      await new Promise(r=>setTimeout(r,200));
+    }
+  }catch(err){stopScan();$('ferr').textContent=err.message&&err.name!=='NotAllowedError'?err.message:'Camera unavailable. Try "From image" instead.'}
+};
+function stopScan(){scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;show('scan',false)}
+$('sclose').onclick=stopScan;
+
+$('menu').onclick=()=>{$('mcount').textContent=items.length+' codes saved on this device';show('mnu',true)};
+$('mclose').onclick=()=>show('mnu',false);
+$('mexp').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));
+  a.download='codes-backup.json';a.click();
+};
+$('mimp').onclick=()=>$('filebak').click();
+$('filebak').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const a=JSON.parse(await f.text());let n=0;
+    a.forEach(o=>{if(o&&o.value&&o.type&&o.img&&!items.some(x=>x.id===o.id)){items.push({id:o.id||Date.now()+n,name:o.name||'Untitled',cat:o.cat||'',type:o.type,value:o.value,fav:!!o.fav,img:o.img});n++}});
+    save();render();$('mcount').textContent='Imported '+n+' codes';
+  }catch(err){alert('Not a valid backup file')}
+};
+
+$('q').oninput=render;$('sort').onchange=render;
+history.replaceState(null,'','');
+addEventListener('popstate',()=>{});
+render();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
